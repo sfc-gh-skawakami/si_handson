@@ -30,23 +30,18 @@ Snowflake の Cortex Semantic Intelligence を使用して、サプライチェ�
 
 ```
 si_handson/
-├── data/                           # サンプルデータ（CSV形式）
-│   ├── distributor.csv            # 販売代理店データ
-│   ├── distributor_inventory.csv  # 販売代理店在庫データ
-│   ├── mfg_plant.csv              # 製造工場データ
-│   ├── mfg_inventory.csv          # 製造在庫データ
-│   ├── raw_material.csv           # 原材料データ
-│   ├── product.csv                # 製品データ
-│   ├── orders.csv                 # 注文データ
-│   └── shipment.csv               # 出荷データ
-├── semantic_models/                # Cortexセマンティックモデル定義
-│   ├── scm.yaml                   # メインセマンティックモデル
-│   └── supply_chain_network.yaml  # サプライチェーンネットワークモデル
-├── sql/
-│   ├── setup.sql                  # データベース・テーブルセットアップスクリプト
-│   └── seup_personal.sql          # 個人用セットアップスクリプト
-├── quick_start.md                  # クイックスタートガイドと例題クエリ
-└── work.sql                        # 作業用SQLファイル
+├── data/                                    # サンプルデータ（CSV形式）
+│   ├── electronics_customer_purchases.csv  # 電子機器購入データ
+│   ├── product_performance_metrics.csv     # 製品パフォーマンスメトリクス
+│   └── product_reviews_chunks.csv          # 製品レビューチャンク
+├── semantic_models/                         # Cortexセマンティックモデル定義
+│   └── 04_semantic_view.sql                # セマンティックビュー定義
+├── sql/                                     # SQLスクリプト
+│   ├── 01_core_component.sql               # コアコンポーネント設定
+│   ├── 02_create_table.sql                 # テーブル作成スクリプト
+│   ├── 03_load_data.sql                    # データロードスクリプト
+│   └── 05_cortex_search.sql                # Cortex Search設定
+└── README.md                                # このファイル
 ```
 
 ## 🚀 セットアップ手順
@@ -57,111 +52,141 @@ si_handson/
 - `ACCOUNTADMIN` ロールへのアクセス権限
 - Cortex機能が有効化されていること
 
-### 2. データベース・テーブルの作成
+### 2. コアコンポーネントの作成
 
-`sql/setup.sql` を使用してセットアップを実行します：
+📄 **[sql/01_core_component.sql](sql/01_core_component.sql)**
+
+データベース、ウェアハウス、ステージなどの基盤コンポーネントを作成します。
+
+- Snowflake Intelligence オブジェクトの作成
+- Cross Region Inference の有効化（Claude 4 Sonnet使用のため）
+- データベース `snowflake_si_handson` の作成
+- ウェアハウス `si_handson_wh` の作成
+- CSVファイルフォーマットとステージの作成
+- GitHub連携用API統合とGitリポジトリの作成
+
+### 3. テーブルの作成
+
+📄 **[sql/02_create_table.sql](sql/02_create_table.sql)**
+
+ハンズオンで使用するテーブルを作成します。
+
+| テーブル名 | 説明 |
+|-----------|------|
+| `ELECTRONICS_CUSTOMER_PURCHASES` | 顧客の電子機器購入履歴（価格、チャネル、顧客属性） |
+| `PRODUCT_PERFORMANCE_METRICS` | 製品パフォーマンスメトリクス（返品率、保証請求、満足度スコア） |
+| `PRODUCT_REVIEWS_CHUNKS` | 製品レビューのチャンク化テキスト（検索用） |
+
+### 4. データのロード
+
+📄 **[sql/03_load_data.sql](sql/03_load_data.sql)**
+
+GitHubリポジトリからCSVデータをステージにコピーし、各テーブルにロードします。
 
 ```sql
--- Step 0: ロールの作成と権限付与
-USE ROLE accountadmin;
-CREATE ROLE scm_intelligence_role;
-GRANT DATABASE ROLE SNOWFLAKE.CORTEX_USER TO ROLE scm_intelligence_role;
+-- GITからデータファイルをステージへコピー
+COPY FILES INTO @raw_data FROM @SI_GIT_REPOSITORY/branches/private_260120/data;
 
--- Step 1: データベースとスキーマの作成
-USE ROLE sysadmin;
-CREATE DATABASE IF NOT EXISTS snowflake_si_handson;
-CREATE SCHEMA IF NOT EXISTS raw_scm;
-
--- Step 2: GitリポジトリからデータとスクリプトをロードGIT_REPOSITORY]
-CREATE API INTEGRATION SI_GIT_INTEGRATION ...
-CREATE GIT REPOSITORY SI_GIT_REPOSITORY ...
-
--- Step 3: データのロード
-COPY INTO DISTRIBUTOR from @raw_data ...
+-- テーブルへデータをロード
+COPY INTO ELECTRONICS_CUSTOMER_PURCHASES from @raw_data ...
+COPY INTO PRODUCT_PERFORMANCE_METRICS from @raw_data ...
+COPY INTO PRODUCT_REVIEWS_CHUNKS from @raw_data ...
 ```
 
-詳細な手順は [sql/setup.sql](sql/setup.sql) を参照してください。
+### 5. セマンティックビューの作成
 
-### 3. セマンティックモデルの配置
+📄 **[semantic_models/04_semantic_view.sql](semantic_models/04_semantic_view.sql)**
 
-`semantic_models/scm.yaml` をSnowflakeにアップロードし、Cortex Analystで使用します。
+Cortex Analyst用のセマンティックビューを作成します。テーブル間のリレーションシップ、ファクト、ディメンションを定義し、自然言語クエリを可能にします。
+**(今回は、GUIを利用して作成するためSQLは実行しません)**
+
+### 6. Cortex Searchサービスの作成（オプション）
+
+📄 **[sql/05_cortex_search.sql](sql/05_cortex_search.sql)**
+
+製品レビューテキストを検索可能にするCortex Searchサービスを作成します。
+
+```sql
+CREATE CORTEX SEARCH SERVICE PRODUCT_REVIEWS_CHUNKS_SEARCH_SERVICE
+ON CHUNK_TEXT
+    ATTRIBUTES CHUNK_ID, DOCUMENT_ID, DOCUMENT_TYPE, SOURCE_SYSTEM
+    WAREHOUSE = COMPUTE_WH
+    TARGET_LAG = '1 day'
+    EMBEDDING_MODEL = 'snowflake-arctic-embed-l-v2.0'
+AS (SELECT ... FROM PRODUCT_REVIEWS_CHUNKS);
+```
 
 ## 💡 使用例
 
 ### 自然言語クエリの例
 
-セマンティックモデルを使用すると、以下のような日本語の質問に答えることができます：
+セマンティックビューを使用すると、以下のような日本語の質問に答えることができます：
 
-#### 1. ビジネスライン別の注文数
-**質問**: 「AEROビジネスラインには何件の注文がありますか？」
+#### 売上・収益分析
 
-```sql
-SELECT COUNT(*) AS aero_order_count 
-FROM snowflake_si_handson.raw_scm.orders AS o 
-JOIN snowflake_si_handson.raw_scm.product AS p ON o.product_id = p.product_id 
-WHERE p.business_line = 'AERO'
-```
+| 質問例 |
+|--------|
+| 製品カテゴリ別の総売上高を教えてください |
+| オンラインチャネルでの平均購入価格はいくらですか？ |
+| リピート顧客の購入金額とMSRPの差額（割引額）を分析してください |
 
-#### 2. 在庫不足の原材料
-**質問**: 「弊社の製造工場で在庫が不足している原材料はどれですか？」
+#### 顧客セグメント分析
 
-```sql
-SELECT
-  cf.mfg_plant_name,
-  m.material_name,
-  ci.quantity_on_hand,
-  ci.safety_stock_level,
-  ci.days_forward_coverage,
-  ci.material_lead_time,
-  ci.lead_time_variability
-FROM
-  snowflake_si_handson.raw_scm.mfg_inventory AS ci
-  JOIN snowflake_si_handson.raw_scm.MFG_PLANT AS cf ON ci.MFG_PLANT_ID = cf.MFG_PLANT_ID
-  JOIN snowflake_si_handson.raw_scm.raw_material AS m ON ci.material_id = m.material_id
-WHERE
-  quantity_on_hand < safety_stock_level
-  AND DAYS_FORWARD_COVERAGE <= MATERIAL_LEAD_TIME + LEAD_TIME_VARIABILITY
-```
+| 質問例 |
+|--------|
+| 年齢層ごとの購入件数を比較してください |
+| 25-34歳のリピート顧客が最も購入している製品カテゴリは？ |
+| Mobile Appから購入した顧客の年齢層分布を見せてください |
 
-#### 3. 地理的クエリ（位置情報）
-**質問**: 「ノースカロライナ州シャーロット近郊の施設からの出荷品を表示してください」
+#### 製品品質・パフォーマンス分析
 
-```sql
-SELECT *
-FROM snowflake_si_handson.raw_scm.shipment AS s
-JOIN snowflake_si_handson.raw_scm.MFG_PLANT AS cmf ON s.origin_facility_id = cmf.MFG_PLANT_ID
-WHERE ST_DWITHIN(
-  ST_MAKEPOINT(cmf.longitude, cmf.latitude),
-  ST_MAKEPOINT(-80.8431, 35.2271),
-  50 * 1609.34
-)
-```
+| 質問例 |
+|--------|
+| 製品ライフサイクルステージ別の平均不良率を教えてください |
+| カメラカテゴリの返品率と顧客満足度スコアの関係は？ |
+| 成熟期（Maturity）製品の保証請求件数が最も多いカテゴリは？ |
 
-#### 4. 販売代理店の在庫分析
-**質問**: 「各販売代理店におけるビル管理システムの平均在庫レベルはどれくらいですか？」
+#### チャネル比較分析
 
-```sql
-SELECT
-  d.distributor_name,
-  AVG(di.quantity_on_hand) AS average_inventory
-FROM
-  snowflake_si_handson.raw_scm.distributor_inventory AS di
-  JOIN snowflake_si_handson.raw_scm.distributor AS d ON di.distributor_id = d.distributor_id
-  JOIN snowflake_si_handson.raw_scm.product AS p ON di.product_id = p.product_id
-WHERE
-  p.product_name = 'Building Management System'
-GROUP BY
-  d.distributor_name
-```
+| 質問例 |
+|--------|
+| Retail StoreとAuthorized Dealerの売上比較をしてください |
 
-詳細な例は [quick_start.md](quick_start.md) を参照してください。
+### Cortex Search（Agent）への質問例
+
+Cortex Searchサービスを利用したAgentに対して、以下のような質問ができます：
+
+#### 顧客フィードバック・製品レビュー
+
+| 質問例 |
+|--------|
+| 最新の製品機能に対する顧客の評価はどうですか？ |
+| サービス品質について顧客からどのようなフィードバックがありますか？ |
+| 顧客満足度に関するレビューを要約してください |
+
+#### 技術ドキュメント・品質管理
+
+| 質問例 |
+|--------|
+| システム設定の手順を教えてください |
+| 品質保証のプロトコルについて説明してください |
+| 最新の規制変更に関するコンプライアンス要件は何ですか？ |
+
+#### ビジネス戦略・市場分析
+
+| 質問例 |
+|--------|
+| 新興市場への拡大機会について教えてください |
+| デジタルトランスフォーメーションに関する戦略計画の概要は？ |
+| 来年度の財務成長見通しはどうなっていますか？ |
 
 ## 🔑 主要ファイル
 
-- **[sql/setup.sql](sql/setup.sql)**: データベース、テーブル、ロールのセットアップスクリプト
-- **[semantic_models/scm.yaml](semantic_models/scm.yaml)**: メインのセマンティックモデル定義（テーブル、リレーションシップ、検証済みクエリ）
-- **[quick_start.md](quick_start.md)**: クイックスタートガイドと実践的なSQLクエリ例
-- **[data/](data/)**: サプライチェーンデータのサンプルCSVファイル
+- **[sql/01_core_component.sql](sql/01_core_component.sql)**: データベース、ウェアハウス、ステージのセットアップ
+- **[sql/02_create_table.sql](sql/02_create_table.sql)**: テーブル定義
+- **[sql/03_load_data.sql](sql/03_load_data.sql)**: データロードスクリプト
+- **[semantic_models/04_semantic_view.sql](semantic_models/04_semantic_view.sql)**: セマンティックビュー定義
+- **[data/](data/)**: 電子機器販売データのサンプルCSVファイル
 
 ## 📚 学習リソース
 
