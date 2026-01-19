@@ -1,7 +1,10 @@
-CREATE CORTEX SERCH SERVICE IF NOT EXISTS snowflake_si_handson.public.PRODUCT_REVIEWS_CHUNKS_SEARCH_SERVICE
+use role sysadmin;
+use snowflake_si_handson.public;
+
+CREATE CORTEX SEARCH SERVICE IF NOT EXISTS snowflake_si_handson.public.PRODUCT_REVIEWS_CHUNKS_SEARCH_SERVICE
 ON CHUNK_TEXT
     ATTRIBUTES CHUNK_ID, DOCUMENT_ID, DOCUMENT_TYPE, SOURCE_SYSTEM
-    WAREHOUSE = COMPUTE_WH
+    WAREHOUSE = si_handson_wh
     TARGET_LAG = '1 day'
     EMBEDDING_MODEL = 'snowflake-arctic-embed-l-v2.0'
 AS (

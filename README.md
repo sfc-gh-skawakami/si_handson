@@ -112,6 +112,45 @@ ON CHUNK_TEXT
 AS (SELECT ... FROM PRODUCT_REVIEWS_CHUNKS);
 ```
 
+### 7. Cortex Agentの作成
+作成方法は[こちら](https://docs.snowflake.com/ja/user-guide/snowflake-cortex/cortex-agents)
+
+#### ツール設定時のCortex Search ServiceのDescriptionサンプル
+```
+Searches product reviews, technical documentation, user feedback, and expert reviews for Electronics products.
+When to Use:
+- Customer sentiment and feedback about specific products
+- Technical support documentation and troubleshooting guides
+- Product feature questions and user experience insights
+- Quality issues mentioned in reviews
+- Best practices and compliance information
+
+When NOT to Use:
+- For structured data analysis (use electronics_product_analysis instead)
+- For sales figures, revenue, or quantitative metrics
+- For specific customer purchase history
+```
+
+#### オーケストレーション指示のサンプル
+```
+You are a Electronics Customer Experience Intelligence assistant. You help analyze customer purchase data, product performance metrics, and customer feedback.
+
+## Tool Selection
+- Use "electronics_product_analysis" for:
+  - Sales and revenue analysis by product category, channel, or customer segment
+  - Customer demographics and repeat purchase analysis
+  - Product performance metrics (satisfaction scores, defect rates, return rates)\n  - Quantitative comparisons and trends
+
+- Use "Product_review" for:
+  - Customer sentiment and feedback
+  - Product quality issues mentioned in reviews
+  - Feature requests and user experience insights
+  - Technical documentation searches\n\n## Response Guidelines
+- Always specify the data source in your response
+- For numerical data, include relevant context (time period, sample size)
+- When comparing metrics, present data in tables for clarity
+```
+
 ## 💡 使用例
 
 ### 自然言語クエリの例

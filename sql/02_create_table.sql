@@ -1,3 +1,6 @@
+use role sysadmin;
+use snowflake_si_handson.public;
+
 create or replace TABLE SNOWFLAKE_SI_HANDSON.PUBLIC.ELECTRONICS_CUSTOMER_PURCHASES (
 	ENTITY_ID NUMBER(38,0) NOT NULL,
 	CUSTOMER_ID VARCHAR(16777216),
