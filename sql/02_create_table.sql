@@ -10,7 +10,7 @@ create or replace TABLE SNOWFLAKE_SI_HANDSON.PUBLIC.ELECTRONICS_CUSTOMER_PURCHAS
 	PURCHASE_CHANNEL VARCHAR(16777216),
 	IS_REPEAT_CUSTOMER BOOLEAN,
 	primary key (ENTITY_ID)
-)COMMENT='Customer purchase history across Sony''s electronics portfolio including cameras, TVs, headphones, speakers, and mobile devices with product specifications, pricing, and customer demographics'
+)COMMENT='Customer purchase history across electronics portfolio including cameras, TVs, headphones, speakers, and mobile devices with product specifications, pricing, and customer demographics'
 ;
 
 create or replace TABLE SNOWFLAKE_SI_HANDSON.PUBLIC.PRODUCT_PERFORMANCE_METRICS (
@@ -24,7 +24,7 @@ create or replace TABLE SNOWFLAKE_SI_HANDSON.PUBLIC.PRODUCT_PERFORMANCE_METRICS 
 	DEFECT_RATE_PERCENT FLOAT,
 	MEASUREMENT_DATE VARCHAR(16777216),
 	primary key (ENTITY_ID)
-)COMMENT='Product performance data including return rates, warranty claims, customer satisfaction scores, and product lifecycle metrics across different Sony electronics categories'
+)COMMENT='Product performance data including return rates, warranty claims, customer satisfaction scores, and product lifecycle metrics across different electronics categories'
 ;
 
 create or replace TABLE SNOWFLAKE_SI_HANDSON.PUBLIC.PRODUCT_REVIEWS_CHUNKS (
